@@ -1,0 +1,9 @@
+LOOP=$(sudo losetup --find --show --partscan CubeOS.img)
+sudo mkfs.ext4 "${LOOP}p1"
+sudo mkdir -p /mnt/cubeos
+sudo mount "${LOOP}p1" /mnt/cubeos
+sudo mkdir -p /mnt/cubeos/boot
+sudo cp Build/kernel.elf /mnt/cubeos/boot/kernel.elf
+sudo sync
+sudo umount /mnt/cubeos
+sudo losetup -d "$LOOP"
