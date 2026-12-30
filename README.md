@@ -8,11 +8,12 @@ The CubeOS Kernel consists of:
 * Makefile and Linker Script
 
 How to Build (respective commands to run):
-* make clean
-* make
-* run commands from command.txt
-* make run
-
+``` bash 
+make clean
+make
+run commands from command.txt
+make run
+```
 Q&A:
 Q: Why use commands from command.txt instead of using makefile?
 A: Because the commands break the Makefile script.
