@@ -1,7 +1,8 @@
-org 0x8000
+
 bits 16
 bgdt_buffer equ 0x0A00  ; bgdt descriptors are stored here
-
+extern bootloader_64
+global _start
 
 _start:
 hlt
@@ -313,7 +314,7 @@ mov cr4,eax
 call setup_paging
 
 ; load PML4 address into cr3
-mov eax, 0x1000
+mov eax, 0x30000
 mov cr3, eax
 
 ; enable long mode
@@ -335,18 +336,61 @@ cli
 hlt
 
 setup_paging:
-;We want to zero out 3 4096 mb tables starting at 0x1000
+;We want to zero out 8 4 mb tables starting at 0x30000
+;We will map 1 table for pdpt, 4 tables for kernel mapping, and 3 tables for identity mapping
+;We will map the high virtual base to a low physical base
 mov edi, 0x1000
-mov ecx, 3072
+mov ecx, (4096 / 4) * 8
 xor eax, eax
 rep stosd
 
-;link PML4 address to PDPT address with necessary flags
-mov dword [0x1000], 0x2003
-;link PDPT address to page directory with necessary flags
-mov dword [0x2000], 0x3003
-; map 2mb in pd with necessary flags
-mov dword [0x3000], 0x83
+;the indicies that we have to set for our high virtual base is pml4[511] , PDPT[510], and PD[0] and PT[0]
+
+;link PML4 kernl address to PDPT kernel address with necessary flags
+mov dword [0x30000 + 511 * 8], 0x31003
+;link PDPT kernel address to page directory with necessary flags
+mov dword [0x31000 + 510 * 8], 0x32003
+;link PD to PT0
+mov dword [0x32000], 0x33003
+;We also want to link PD entry 1 to to PT1
+mov dword [0x32008], 0x34003
+
+;Now we want to setup our identity-mapped tables at 0x35000
+
+;link PML4 address to identity tables
+
+mov dword [0x30000], 0x35003
+
+;link PDPT to identity PD
+
+mov dword [0x35000], 0x36003
+
+;link PD to identity PT
+
+mov dword [0x36000], 0x37003
+
+;We want to populate the Page Tables with phhysical addresses
+
+mov ecx, 1024 ; we will loop 1024 times because it is 2 page tables in contiguous memory
+mov eax, 0x00100003
+mov edi, 0x33000 
+
+.loopK:
+mov [edi], eax
+add eax, 0x1000
+add edi, 8
+loop .loopK
+
+mov ecx, 512
+mov eax, 0x00000003
+mov edi, 0x37000
+
+.loopI:
+mov [edi], eax
+add eax, 0x1000
+add edi, 8
+loop .loopI
+
 
 ret
 
